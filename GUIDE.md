@@ -91,3 +91,11 @@ Use one host. This Mac keeps the database, trained models and existing administr
 7. Keep the Mac awake and online. Stop team.sh with Ctrl+C before stopping local.sh. Remove the machine share when finished.
 
 See [private HTTPS serving](https://tailscale.com/docs/reference/tailscale-cli/serve) and [machine sharing](https://tailscale.com/docs/features/sharing).
+
+## SHAP Analytics
+
+Sign in as an approved organization and open SHAP Analytics. The top six bars expand to all 22 features. The original models/importance.csv summarizes 5,000 synthetic test rows using mean absolute TreeSHAP effects in log-odds. Recompute this file only when replacing the underlying model or reference dataset. This chart never aggregates organization records.
+
+Choose a donor and click Explain estimate. For screened donors with history, the API computes all contributions from the same saved booster as the six-month estimate. The baseline is the sigmoid of the expected raw score. The baseline log-odds plus the 22 signed contributions reconstruct the prediction after sigmoid. The strongest three factors in each direction are displayed. Expand All 22 SHAP values for details. Deferred profiles show screening reasons instead.
+
+No second model is used to explain the first. The supplied setup contains no TabNet SHAP values. Its separate CPU prediction path took about 2–3 ms after warm-up locally, so no donor-level cache is retained.

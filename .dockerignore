@@ -16,3 +16,4 @@
 !models/lightgbm.txt
 !models/scaler.json
 !models/TabNet_Model.zip
+!models/importance.csv

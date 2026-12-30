@@ -104,8 +104,9 @@ export default function Donors({api,user,logout}){
  </div></header>
  <main className="wrap space-y-6">
  <nav className="tabs"><button aria-pressed={!ai} disabled={busy} onClick={()=>{close();setAI(false)}}>Donor directory</button>
- <button aria-pressed={ai} disabled={busy} onClick={()=>{close();setAI(true)}}>AI Predictions</button></nav>
- {ai?<><Predictions api={api} openHistory={r=>run(async()=>{await view(r);setAI(false)})}/>{error&&<p role="alert">{error}</p>}</>:<>
+ <button aria-pressed={ai===true} disabled={busy} onClick={()=>{close();setAI(true)}}>AI Predictions</button>
+ <button aria-pressed={ai==='shap'} disabled={busy} onClick={()=>{close();setAI('shap')}}>SHAP Analytics</button></nav>
+ {ai?<><Predictions analytics={ai==='shap'} api={api} openHistory={r=>run(async()=>{await view(r);setAI(false)})}/>{error&&<p role="alert">{error}</p>}</>:<>
  {(history||edit)&&<button disabled={busy} className="flex gap-2" onClick={close}><ArrowLeft/>Donor management</button>}
  <div className="pageTitle">
  <div><small>{home?'ORGANIZATION DASHBOARD':'DONOR MANAGEMENT'}</small>

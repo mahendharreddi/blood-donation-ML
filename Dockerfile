@@ -14,7 +14,7 @@ COPY requirements.lock .
 RUN pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.16.0 && pip install --no-cache-dir -r requirements.lock
 COPY backend ./backend
 COPY database/migrations ./database/migrations
-COPY models/lightgbm.txt models/scaler.json models/TabNet_Model.zip ./models/
+COPY models/importance.csv models/lightgbm.txt models/scaler.json models/TabNet_Model.zip ./models/
 COPY --from=ui /site/dist ./frontend/dist
 USER 10001
 CMD ["python", "-m", "backend.cloud"]

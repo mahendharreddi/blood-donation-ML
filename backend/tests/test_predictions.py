@@ -45,6 +45,10 @@ def test_api_probabilities(monkeypatch):
         with TestClient(m.app) as client:
             token = client.post("/api/login", json={"email":"test@example.org","password":"testing-demo-123"}).json()["token"]
             client.headers.update({"Authorization":"Bearer "+token})
+            overall = client.get("/api/donors/analytics/importance").json()
+            assert overall["sample_size"] == 5000
+            assert sorted(f["feature"] for f in overall["features"]) == sorted(x.columns)
+            shap = tree.predict(x, pred_contrib=True, num_threads=1)
             actual = {name: [] for name in expected}
             for r in x.to_dict("records"):
                 profile = {k:v for k,v in r.items() if k in Profile.model_fields}
@@ -67,6 +71,10 @@ def test_api_probabilities(monkeypatch):
                 assert "model" not in simple
                 if r["Eligible_To_Donate"]:
                     assert simple["return_probability"] == actual["LightGBM"][-1]
+                    exp = simple["explanation"]
+                    by_key = {item["feature"]:item["effect"] for item in exp["contributions"]}
+                    np.testing.assert_allclose([by_key[k] for k in x.columns]+[exp["baseline"]],
+                                               shap[len(actual["LightGBM"])-1],atol=1e-10)
                     assert bool(simple["factors"]) == (simple["return_probability"] < .5)
                     assert all(f["effect"] < 0 for f in simple["factors"])
                 else:

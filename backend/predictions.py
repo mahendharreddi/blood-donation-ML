@@ -42,18 +42,24 @@ def predict(profile, model):
     return float(probability)
 
 
+importance = pd.read_csv(folder / "importance.csv")
+if sorted(importance.feature) != sorted(features):
+    raise RuntimeError("SHAP importance columns do not match the booster")
+overall = {"sample_size":5000, "features":importance.to_dict("records")}
+
+
 def return_estimate(profile):
-    """Explain the same score displayed in Pulse, using TreeSHAP in log-odds."""
+    """Contributions and baseline are additive in log-odds, not percentages."""
     probability = predict(profile, "LightGBM")
-    factors = []
-    if probability < 0.5:
-        frame = pd.DataFrame([[profile[k] for k in features]], columns=features)
-        with lock:
-            effects = tree.predict(frame, pred_contrib=True, num_threads=1)[0]
-        if not np.isclose(1 / (1 + np.exp(-effects.sum())), probability):
-            raise ValueError("Explanation does not match prediction")
-        for i in np.argsort(effects[:-1])[:3]:
-            if effects[i] < 0:
-                factors.append({"feature":features[i], "value":profile[features[i]],
-                                "effect":float(effects[i])})
-    return {"return_probability":probability, "horizon_months":6, "factors":factors}
+    frame = pd.DataFrame([[profile[k] for k in features]], columns=features)
+    with lock:
+        effects = tree.predict(frame, pred_contrib=True, num_threads=1)[0]
+    if not np.isclose(1 / (1 + np.exp(-effects.sum())), probability):
+        raise ValueError("Explanation does not match prediction")
+    contributions = [{"feature":features[i], "value":profile[features[i]],
+                      "effect":float(effects[i])}
+                     for i in np.argsort(-np.abs(effects[:-1]))]
+    negative = [f for f in contributions if f["effect"] < 0]
+    return {"return_probability":probability, "horizon_months":6,
+            "factors":negative[:3] if probability < 0.5 else [],
+            "explanation":{"baseline":float(effects[-1]),"contributions":contributions}}

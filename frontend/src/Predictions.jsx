@@ -1,7 +1,8 @@
+import {Importance,Explanation} from './Analytics.jsx'
 import React,{useEffect,useState} from 'react'
 import {ArrowRight,ClipboardCheck,Search} from 'lucide-react'
 
-export default function Predictions({api,openHistory}){
+export default function Predictions({api,openHistory,analytics}){
  const [query,search]=useState('')
  const [page,turn]=useState(1)
  const [list,setList]=useState(null)
@@ -35,8 +36,9 @@ export default function Predictions({api,openHistory}){
  }
  const percent=result?.return_probability!=null?(result.return_probability*100).toFixed(1):null
  return <section className="forecast">
- <div className="pageTitle"><div><small>DONOR SCREENING</small><h1>AI Predictions</h1></div></div>
- <p>Check the donor’s screening record and see a six-month return estimate when available.</p>
+ <div className="pageTitle"><div><small>{analytics?'SIX-MONTH RETURN ESTIMATES':'DONOR SCREENING'}</small><h1>{analytics?'SHAP Analytics':'AI Predictions'}</h1></div></div>
+  {analytics?<><p>See which details matter most across donors, then explore an individual estimate.</p>
+ <Importance api={api}/><h2 className="mt-7 mb-4">Individual explanation</h2></>:<p>Check the donor’s screening record and see a six-month return estimate when available.</p>}
  {error&&<p role="alert" className="text-rose-800">{error}</p>}
  <div className="predictionGrid">
  <div className="panel space-y-5">
@@ -50,10 +52,10 @@ export default function Predictions({api,openHistory}){
  {(page>1||list.more)&&<div className="flex justify-between">{[-1,1].map(d=><button key={d} disabled={busy||(d<0?page===1:!list.more)} onClick={()=>{reset();turn(page+d)}}>{d<0?'Previous':'Next'} donors</button>)}</div>}
  </>}
  {donor&&<p className="text-stone-600">{donor.Total_Past_Donations} past donations · {donor.last?'Last donation '+donor.last:'No history recorded'}</p>}
- <button className="btn w-full" disabled={busy||!donor} onClick={predict}>{busy?'Checking…':'Check donor'}<ArrowRight size={17}/></button>
+ <button className="btn w-full" disabled={busy||!donor} onClick={predict}>{busy?'Checking…':analytics?'Explain estimate':'Check donor'}<ArrowRight size={17}/></button>
  </div>
  <div className="panel score" aria-live="polite">
- {!result?<><h2>Screening result</h2><ClipboardCheck size={60} strokeWidth={1.3}/><p>{busy?'Checking the donor record…':'Select a donor and click Check donor.'}</p></>:<>
+ {!result?<><h2>Screening result</h2><ClipboardCheck size={60} strokeWidth={1.3}/><p>{busy?'Checking the donor record…':'Select a donor to check their record.'}</p></>:<>
  <b>{donor.name} · #{donor.id}</b>
  {result.reasons?<><h2 className="text-rose-800">{result.status==='deferred'?'Donation deferred':'Staff review needed'}</h2>
  <ul className="w-full text-left space-y-2">{result.reasons.map(reason=><li className="bg-rose-50 rounded-xl p-4 text-rose-900" key={reason}>{reason}</li>)}</ul></>:
@@ -62,7 +64,7 @@ export default function Predictions({api,openHistory}){
  <button className="underline" onClick={()=>openHistory(donor)}>View history</button></>:
  <><div className="dial" style={{'--arc':percent+'%'}}><strong>{percent}%</strong></div>
  <p>Estimated chance of donating again within six months</p>
- {result.factors?.length>0&&<section className="text-left w-full space-y-2"><b>What lowered this estimate?</b>
+ {!analytics&&result.factors?.length>0&&<section className="text-left w-full space-y-2"><b>What lowered this estimate?</b>
  {result.factors.map(({feature,value})=><p key={feature} className="rounded-lg bg-stone-50 p-3">{describe(feature,value)}</p>)}
  <small>These factors reduced the AI estimate. They do not prevent donation.</small></section>}
  </>}
@@ -70,6 +72,7 @@ export default function Predictions({api,openHistory}){
  </>}
  <div>Research demo using synthetic data. A blood centre must confirm eligibility.</div>
  </div></div>
+ {result?.explanation&&<Explanation key={donor.id} result={result} name={donor.name} expanded={analytics}/>}
  </section>
 }
 

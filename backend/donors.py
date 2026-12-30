@@ -200,6 +200,11 @@ def router(db, current):
                 raise HTTPException(409,"A donation already exists on this date.")
             return row
 
+    @api.get("/analytics/importance")
+    def feature_importance(org=Depends(organization)):
+        from backend.predictions import overall
+        return overall
+
     @api.post("/{uid}/prediction")
     def prediction(uid: int, request: Prediction, org=Depends(organization)):
         with db() as c:

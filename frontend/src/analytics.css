@@ -1,0 +1,20 @@
+.importance,.drivers{display:grid;grid-template-columns:1fr 1.6fr;gap:32px}
+.importance p,.explain p{margin:12px 0;color:#635f70;line-height:1.65}
+.importance button,.explain summary{color:var(--wine);cursor:pointer;font-weight:650}
+.importance li{display:grid;grid-template-columns: minmax(115px,1fr) 1.2fr 58px;gap:12px;align-items:center;padding:8px 0;font-size:13px}
+.importance li b,.effectLine b{font-variant-numeric:tabular-nums;text-align:right}
+.importance li div,.impact div{height:9px;border-radius:9px;background:#f3edf0;overflow:hidden}
+.importance i,.impact i{display:block;height:100%;background:#bc2049;border-radius:9px}
+.explain{margin-top:20px;overflow-wrap:anywhere}
+.explain>summary{font-size:18px}
+.drivers{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin:20px 0}
+.drivers>div{background:#fff5f6;border-radius:14px;padding:18px}
+.drivers>div:first-child{background:#f1faf7}
+.drivers h3{display:flex;align-items:center;gap:10px;color:#a91b42;font-weight:700}
+.drivers>div:first-child h3{color:#136c56}
+.drivers>div:first-child i{background:#188669}
+.impact{margin-top:14px}
+.impact div{margin-top:5px;height:6px;background:#0001}
+.effectLine{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
+@media(max-width:850px){.importance,.drivers{grid-template-columns:100%;gap:12px}}
+@media(max-width:550px){.workspace .tabs{gap:14px;overflow-x:auto;font-size:12px}.tabs button{flex:1;justify-content:center}.importance li{gap:6px;grid-template-columns:1.4fr 1fr 48px;font-size:12px}}
