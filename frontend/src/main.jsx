@@ -61,6 +61,7 @@ function App(){
    if(me.role==='admin')await refresh()
   })
  }
+ if(user?.role==='organization')return <Donors api={api} user={user} logout={()=>{token='';identify(null);list([]);go('Home')}}/>
  return <main className="max-w-7xl mx-auto px-5 sm:px-12 pb-12">
  <header className="flex items-center gap-5 py-6 border-b border-rose-100">
  <button className="flex items-center text-3xl tracking-tighter mr-auto" onClick={()=>!user&&go('Home')}><Droplet size={33} fill="#bb2144" stroke="#bb2144"/>Pulse</button>
@@ -73,7 +74,7 @@ function App(){
  {!rows.length&&<p>No applications yet.</p>}
  {rows.map(r=><article key={r.id} className="border-t border-rose-100 py-5 flex flex-wrap gap-5 items-center">
  <div className="mr-auto break-all"><strong>{r.name}</strong><p>{r.kind} · {r.email}</p></div><b>{r.status}</b>
- {r.status==='Pending'&&['Approved','Rejected'].map(s=><button key={s} className={s==='Approved'?'btn':''} disabled={busy} onClick={()=>run(async()=>{await api('organizations/'+r.id+'/'+s,{});await refresh()})}>{s==='Approved'?'Approve':'Reject'}</button>)}</article>)}</>:<Donors api={api}/>}
+ {r.status==='Pending'&&['Approved','Rejected'].map(s=><button key={s} className={s==='Approved'?'btn':''} disabled={busy} onClick={()=>run(async()=>{await api('organizations/'+r.id+'/'+s,{});await refresh()})}>{s==='Approved'?'Approve':'Reject'}</button>)}</article>)}</>:null}
  </section>:<section className="max-w-md mx-auto mt-12 bg-white border border-rose-100 rounded-3xl p-8 shadow-sm">
  <button className="flex gap-2 mb-6" onClick={()=>go('Home')}><ArrowLeft/>Home</button>
  <h1 className="text-4xl mb-6">{reg?'Register organization':page==='Login'?'Log in':page}</h1>
