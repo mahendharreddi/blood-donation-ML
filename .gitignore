@@ -1,0 +1,14 @@
+/artifacts/
+/data/
+.env
+.venv/
+node_modules/
+dist/
+.local/
+__pycache__/
+.pytest_cache/
+
+.DS_Store
+.setup/
+*.log
+/models/*.pkl

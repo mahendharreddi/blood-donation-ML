@@ -1,0 +1,17 @@
+Synthetic six-month donor returns
+Train 20000, test 5000, threshold 0.50
+Majority baseline 50.42%
+Accuracy 80.26%
+ROC AUC 0.8735
+              precision    recall  f1-score   support
+
+           0     0.8070    0.7910    0.7989      2479
+           1     0.7984    0.8140    0.8061      2521
+
+    accuracy                         0.8026      5000
+   macro avg     0.8027    0.8025    0.8025      5000
+weighted avg     0.8027    0.8026    0.8026      5000
+
+Rows actual 0/1, columns predicted 0/1
+[[1961  518]
+ [ 469 2052]]

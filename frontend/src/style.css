@@ -1,0 +1,9 @@
+@import 'tailwindcss';
+body{background:#fffaf7;color:#311e2a;font-family:Arial,sans-serif}
+button{cursor:pointer;font-weight:600}
+button:hover{opacity:.8}
+button:disabled{opacity:.5}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.65rem;background:#bb2144;color:white;border-radius:30px;padding:13px 24px}
+input,select{display:block;background:white;width:100%;border:1px solid #dbcdd2;padding:12px;border-radius:10px;margin-top:6px;font-weight:400}
+label{display:block;font-weight:600;font-size:15px}
+h1,blockquote{font-family:Georgia,serif;letter-spacing:-.045em;line-height:1.05}

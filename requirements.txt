@@ -1,0 +1,13 @@
+fastapi
+uvicorn
+psycopg[binary]
+PyJWT
+argon2-cffi
+email-validator
+httpx
+pytest
+lightgbm
+scikit-learn==1.6.1
+pandas
+torch
+pytorch-tabnet
