@@ -10,7 +10,7 @@ Use FastAPI, React with Tailwind CSS, PostgreSQL and JWT authentication. See [GU
 
 ## Current scope
 
-Implement landing, organization registration, review and authentication only. Treat the existing LightGBM, TabNet, SHAP and fitted preprocessing artifacts as read-only. Do not retrain, refit or regenerate them.
+Maintain registration, authentication and organization-scoped donor management and donation history. Derive ownership from the verified account on every operation. Treat the existing LightGBM, TabNet, SHAP and fitted preprocessing artifacts as read-only. Do not retrain, refit or regenerate them.
 
 ## Before implementation
 

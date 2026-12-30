@@ -94,20 +94,19 @@ def review(uid:int,decision:Literal["Approved","Rejected"],user=Depends(admin)):
             raise HTTPException(409,"Application unavailable or already reviewed.")
         return row
 
-@app.get("/api/donors")
-def donor_search(q: str = "", group: str = "", eligible: bool = True,
-                 page: int = 1, user=Depends(current)):
-    if user["role"] != "organization":
-        raise HTTPException(403, "Approved organization required.")
-    if not 1 <= page <= 2500 or len(q)>150:
-        raise HTTPException(422, "Invalid search.")
-    from backend.predictions import search
-    return search(q.strip(), group, eligible, page)
+from backend.donors import router
+app.include_router(router(db,current))
+
+
+def migrate(c):
+    for file in sorted((root/"database/migrations").glob("*.sql")):
+        c.execute(file.read_text())
+
 
 app.mount("/",StaticFiles(directory=root/"frontend/dist",html=True,check_dir=False))
 if __name__=="__main__":
     with db() as c:
-        c.execute((root/"database/migrations/001_accounts.sql").read_text())
+        migrate(c)
         if not c.execute("SELECT id FROM accounts WHERE role='admin'").fetchone():
             data=Credentials(email=input("Admin email: "),password=getpass.getpass("Admin password (12–128 characters): "))
             c.execute("INSERT INTO accounts(email,password_hash,role) VALUES (%s,%s,'admin')",

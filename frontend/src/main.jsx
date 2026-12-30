@@ -1,3 +1,4 @@
+import Donors from './Donors.jsx'
 import React,{useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Droplet,ArrowRight,ArrowLeft,ArrowRightCircle,ArrowLeftCircle,RefreshCw} from 'lucide-react'
@@ -31,10 +32,10 @@ function Home({go}){
 }
 
 let token=''
-async function api(path,data){
- const r=await fetch('/api/'+path,{method:data?'POST':'GET',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(data)})
+async function api(path,data,method=data?"POST":"GET"){
+ const r=await fetch('/api/'+path,{method,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(data)})
  const result=await r.json()
- if(!r.ok) throw Error(typeof result.detail==='string'?result.detail:'Check all fields and use a valid email address.')
+ if(!r.ok) throw Error(Array.isArray(result.detail)?result.detail.map(x=>x.loc.at(-1)+' — '+x.msg).join(' · '):typeof result.detail==='string'?result.detail:'Please check your entries.')
  return result
 }
 function App(){
@@ -72,7 +73,7 @@ function App(){
  {!rows.length&&<p>No applications yet.</p>}
  {rows.map(r=><article key={r.id} className="border-t border-rose-100 py-5 flex flex-wrap gap-5 items-center">
  <div className="mr-auto break-all"><strong>{r.name}</strong><p>{r.kind} · {r.email}</p></div><b>{r.status}</b>
- {r.status==='Pending'&&['Approved','Rejected'].map(s=><button key={s} className={s==='Approved'?'btn':''} disabled={busy} onClick={()=>run(async()=>{await api('organizations/'+r.id+'/'+s,{});await refresh()})}>{s==='Approved'?'Approve':'Reject'}</button>)}</article>)}</>:<p>{user.kind} · {user.email} · Approved</p>}
+ {r.status==='Pending'&&['Approved','Rejected'].map(s=><button key={s} className={s==='Approved'?'btn':''} disabled={busy} onClick={()=>run(async()=>{await api('organizations/'+r.id+'/'+s,{});await refresh()})}>{s==='Approved'?'Approve':'Reject'}</button>)}</article>)}</>:<Donors api={api}/>}
  </section>:<section className="max-w-md mx-auto mt-12 bg-white border border-rose-100 rounded-3xl p-8 shadow-sm">
  <button className="flex gap-2 mb-6" onClick={()=>go('Home')}><ArrowLeft/>Home</button>
  <h1 className="text-4xl mb-6">{reg?'Register organization':page==='Login'?'Log in':page}</h1>

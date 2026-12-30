@@ -1,6 +1,6 @@
 # Blood Donor Prediction System · Project guide
 
-The registration and approval app runs locally. Prediction and donor search remain future work.
+The registration and approval app runs locally. Donor management uses organization-specific records. Prediction integration remains separate.
 
 ## Tool choices
 
@@ -50,3 +50,17 @@ Vite builds the React files for FastAPI to serve. Rebuild after UI changes. The 
 Argon2id hashes passwords. PyJWT signs 30-minute tokens held in browser memory. Reloading or signing out clears the browser session. A copied token remains valid until expiry unless account access changes. Before deployment add HTTPS, login throttling, secure production database configuration, and operational controls for account recovery and session revocation. Use fictional organization data for testing.
 
 For a forgotten local admin password, open a Terminal in outputs. Run `.venv/bin/python reset_admin.py`. Enter a new password twice. If Pulse was stopped, the command starts it automatically after reset. Existing JWTs remain valid until expiry.
+
+## Step 3 · Donors and history
+
+From the shared checkout, build with `npm --prefix frontend run build` and run `bash local.sh`. Restart an older server first. Startup applies both SQL migrations without deleting existing records. Sign in as an approved organization. Admin accounts only review applications.
+
+Choose **Load demo donors** to add eight fictional donors with reserved example phone numbers and example.org addresses. Repeating the action skips previously seeded profiles. Search by name, ID, phone or email. Group and city filters combine with search. Dashboard counts cover the entire organization. History records one donation per donor per date. Volume in mL equals volume in cc.
+
+The API stores validated profile fields in PostgreSQL JSONB. The organization comes from the authenticated account. A composite foreign key prevents cross-organization history links. Search uses POST to keep contact strings out of URL logs. Run `bash local.sh test` with the server stopped to test isolation in temporary schemas.
+
+### Model fields
+
+The profile supplies Gender (0 female, 1 male, 2 other), Blood_Group (A+, A-, B+, B-, AB+, AB-, O+, O- indexed from 0), City (anonymous 0–19), Weight_kg, Height_cm, Hemoglobin_gdl, Systolic_BP, Diastolic_BP, Diabetes, Hypertension, Recent_Surgery, Chronic_Illness, Alcohol_Use (0 none, 1 occasional, 2 frequent), Smoking and Eligible_To_Donate. Binary flags use 1 for yes. Staff record simulated eligibility independently of predicted return.
+
+The API derives State as City modulo 15 per the supplied generator, Age in completed years, BMI rounded to one decimal, Total_Past_Donations, Total_Blood_Donated_cc, Months_Since_First_Donation and Months_Since_Last_Donation. Intervals use completed calendar months and remain null before the first donation. Do not score donors with missing history. The synthetic data has no city-name mapping. This dashboard does not run inference or determine medical eligibility.
