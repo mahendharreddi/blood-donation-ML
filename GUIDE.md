@@ -77,3 +77,17 @@ Restart with `bash local.sh` after stopping the old server. Log in as an approve
 For separate model parity testing, send an authenticated POST to `/api/donors/{uid}/prediction` with JSON `{"model":"TabNet"}` or `{"model":"LightGBM"}`. The API derives all 22 fields from the organization’s saved record. It returns donor_id, model, horizon_months (6), and return_probability (0 to 1). A foreign or unknown ID gives 404. Missing history and unsupported models give 422.
 
 Both CPU models load once per FastAPI worker. The launcher limits OpenMP to one thread to avoid a macOS runtime hang. Run `bash local.sh test` with the app stopped to reproduce the API checks. See [model inputs](docs/MODEL_INPUTS.md) for the independent test design. These synthetic estimates have no established accuracy for real donors.
+
+## Two teammates on different networks
+
+Use one host. This Mac keeps the database, trained models and existing administrator. The other computer needs a browser and Tailscale. Running local.sh on a second machine creates a separate database. Old registrations on that machine will not automatically transfer.
+
+1. Install Tailscale from https://tailscale.com/download and sign in on both computers using separate Tailscale identities. Approve the OS networking prompts.
+2. On the host run bash local.sh. In another terminal in the same folder run bash team.sh. Follow the Tailscale HTTPS setup link if prompted.
+3. In the host's Tailscale admin console, go to Machines and share the host with the teammate privately. Restrict their access to HTTPS port 443 in the tailnet policy. Machine sharing can expose other listening services if the access policy allows them. Do not use public Funnel.
+4. After accepting the invitation, the teammate opens the HTTPS URL printed in the second terminal. Use this same URL for all new registrations. The host can also use localhost.
+5. Use the host's existing Pulse admin email and password for both admin sessions. Use a unique password shared through a password manager. To change it privately, run .venv/bin/python reset_admin.py on the host while Pulse is running. Never put passwords in Git. Both admins have identical privileges and reviews share one audit identity. Keep this configuration for fictional demo records.
+6. Sign in as admin in one browser. Register an organization in another browser or private window. The admin list refreshes every five seconds. Approve the application, then log in with the organization's own credentials. Donor records remain scoped to that organization.
+7. Keep the Mac awake and online. Stop team.sh with Ctrl+C before stopping local.sh. Remove the machine share when finished.
+
+See [private HTTPS serving](https://tailscale.com/docs/reference/tailscale-cli/serve) and [machine sharing](https://tailscale.com/docs/features/sharing).

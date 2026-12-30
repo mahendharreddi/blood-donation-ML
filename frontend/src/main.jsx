@@ -1,5 +1,5 @@
 import Donors from './Donors.jsx'
-import React,{useState} from 'react'
+import React,{useEffect,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Droplet,ArrowLeft,RefreshCw} from 'lucide-react'
 import './style.css'
@@ -15,6 +15,23 @@ async function api(path,data,method=data?"POST":"GET"){
 }
 function App(){
  const [page,set]=useState('Home'),[user,identify]=useState(null),[rows,list]=useState([]),[error,warn]=useState(''),[busy,lock]=useState(false)
+ const [sync,setSync]=useState('')
+ useEffect(()=>{
+  if(user?.role!=='admin'||busy)return
+  let active=true
+  let timer
+  async function poll(){
+   try{
+    const next=await api('organizations')
+    if(active){list(next);setSync('Updates every 5 seconds')}
+   }catch(e){
+    if(active)setSync('Refresh failed. '+e.message)
+   }
+   if(active)timer=setTimeout(poll,5000)
+  }
+  timer=setTimeout(poll,5000)
+  return ()=>{active=false;clearTimeout(timer)}
+ },[user,busy])
  const reg=page==='Register'
  function go(p){window.scrollTo(0,0);set(p);warn('')}
  async function run(fn){
@@ -24,7 +41,7 @@ function App(){
    else warn(e.message)
   }finally{lock(false)}
  }
- async function refresh(){list(await api('organizations'))}
+ async function refresh(){list(await api('organizations'));setSync('Updates every 5 seconds')}
  function submit(e){
   e.preventDefault()
   const data=Object.fromEntries(new FormData(e.target))
@@ -46,7 +63,7 @@ function App(){
  {user?<section className="mt-12">
  <h1 className="text-5xl mb-6">{user.name||'Organization reviews'}</h1>
  {user.role==='admin'?<>
- <button disabled={busy} className="flex gap-2 mb-6" onClick={()=>run(refresh)}><RefreshCw size={18}/>Refresh applications</button>
+ <p className="mb-4 text-stone-600" role="status">{sync}</p><button disabled={busy} className="flex gap-2 mb-6" onClick={()=>run(refresh)}><RefreshCw size={18}/>Refresh applications</button>
  {!rows.length&&<p>No applications yet.</p>}
  {rows.map(r=><article key={r.id} className="border-t border-rose-100 py-5 flex flex-wrap gap-5 items-center">
  <div className="mr-auto break-all"><strong>{r.name}</strong><p>{r.kind} · {r.email}</p></div><b>{r.status}</b>
