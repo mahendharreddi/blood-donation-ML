@@ -115,3 +115,20 @@ td small{font-size:10px}
 .directory td:has(.reason) .no{color:#962441;background:#ffebee}
 .tools select{-webkit-appearance:none;appearance:none;height:44px;padding-right:26px;background:white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Cpath d='M3 5l4 4 4-4' stroke='%2369697c' fill='none'/%3E%3C/svg%3E") no-repeat right 10px center}
 @media(max-width:1150px){.directory td,.directory th{padding-inline:7px}.rowActions{gap:8px}}
+.workspace .tabs{display:flex;gap:24px;border-bottom:1px solid var(--line)}
+.tabs button{padding-bottom:12px;border-bottom:3px solid transparent;color:var(--muted)}
+.tabs button[aria-pressed=true]{color:var(--wine);border-color:currentColor}
+.forecast>p{margin:12px 0 24px;font-size:16px}
+.predictionGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+.lookup{position:relative}
+.lookup svg{position:absolute;top:13px;left:12px;color:var(--muted)}
+.workspace .lookup input{padding-left:38px}
+.modelChoice{display:flex;gap:10px}
+.modelChoice button{flex:1;justify-content:center;border:1px solid #dddde6;border-radius:10px;padding:12px}
+.modelChoice button[aria-pressed=true]{color:var(--wine);background:#fff4f6;border-color:currentColor}
+.score{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;overflow-wrap:anywhere}
+.score>svg{color:var(--wine);margin-top:auto}
+.score>div:last-child{margin-top:auto;padding-top:20px;border-top:1px solid var(--line);color:var(--muted)}
+.dial{width:175px;height:175px;margin:auto;background:conic-gradient(var(--wine) var(--arc),#f9e9ee 0);border-radius:50%;padding:12px}
+.dial strong{display:grid;place-items:center;background:white;border-radius:50%;height:100%;font-size:32px}
+@media(max-width:740px){.predictionGrid{grid-template-columns:minmax(0,1fr)}.predictionGrid .panel{min-width:0}.forecast fieldset{min-width:0}}

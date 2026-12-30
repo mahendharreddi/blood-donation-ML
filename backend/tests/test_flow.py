@@ -80,6 +80,7 @@ def test_donor_isolation(monkeypatch):
         history=path+"/history"
         entry={"donated_on":"2020-01-01","volume_cc":400}
         assert client.get(history,headers=b).status_code==404
+        assert client.post(path+"/prediction",headers=b,json={"model":"TabNet"}).status_code==404
         assert client.post(history,headers=b,json=entry).status_code==404
         assert client.put(path,headers=b,json=profile).status_code==404
         assert client.post(url,headers=b,json={**profile,"organization_id":2}).status_code==422

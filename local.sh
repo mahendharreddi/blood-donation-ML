@@ -1,4 +1,5 @@
 #!/bin/bash
+export OMP_NUM_THREADS=1
 set -e
 cd "$(dirname "$0")"
 umask 077

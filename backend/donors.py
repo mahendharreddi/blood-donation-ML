@@ -66,6 +66,10 @@ class Donation(Input):
         return value
 
 
+class Prediction(Input):
+    model: Literal["LightGBM", "TabNet"]
+
+
 class Filters(Input):
     q: str = Field(default="", max_length=100)
     group: int | None = Field(default=None, ge=0, le=7)
@@ -195,5 +199,17 @@ def router(db, current):
             if not row:
                 raise HTTPException(409,"A donation already exists on this date.")
             return row
+
+    @api.post("/{uid}/prediction")
+    def prediction(uid: int, request: Prediction, org=Depends(organization)):
+        with db() as c:
+            row = c.execute(records + " AND d.id=%s GROUP BY d.id", (org, uid)).fetchone()
+        if not row:
+            raise HTTPException(404, "Donor not found.")
+        if not row["count"]:
+            raise HTTPException(422, "At least one recorded donation is required.")
+        from backend.predictions import predict
+        return {"donor_id": uid, "model": request.model, "horizon_months": 6,
+                "return_probability": predict(summary(row), request.model)}
 
     return api

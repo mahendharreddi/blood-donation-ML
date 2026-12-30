@@ -1,3 +1,4 @@
+import Predictions from './Predictions.jsx'
 import React,{useState,useEffect} from 'react'
 import {Users,HeartPulse,Droplets,Plus,ArrowLeft,History,Pencil,Search,LogOut,Droplet,Building2,Database,MapPin,ChevronLeft,ChevronRight,CheckCircle2} from 'lucide-react'
 
@@ -92,15 +93,19 @@ export default function Donors({api,user,logout}){
    form.reset();reload(v=>v+1);await view(history.row)
   })
  }
+ const [ai,setAI]=useState(false)
  const home=!history&&!edit
  const active=filters.city!==''||filters.group!==''||filters.q!==''
  return <div className="workspace">
  <header className="top"><div className="wrap">
- <button className="brand" onClick={close}><Droplet fill="currentColor"/>Pulse</button>
+ <button className="brand" onClick={()=>{close();setAI(false)}}><Droplet fill="currentColor"/>Pulse</button>
  <div className="org"><Building2 size={18}/><span>{user.name}</span></div>
  <button className="exit" onClick={logout}><LogOut size={17}/>Sign out</button>
  </div></header>
  <main className="wrap space-y-6">
+ <nav className="tabs"><button aria-pressed={!ai} disabled={busy} onClick={()=>{close();setAI(false)}}>Donor directory</button>
+ <button aria-pressed={ai} disabled={busy} onClick={()=>{close();setAI(true)}}>AI Predictions</button></nav>
+ {ai?<><Predictions api={api} openHistory={r=>run(async()=>{await view(r);setAI(false)})}/>{error&&<p role="alert">{error}</p>}</>:<>
  {(history||edit)&&<button disabled={busy} className="flex gap-2" onClick={close}><ArrowLeft/>Donor management</button>}
  <div className="pageTitle">
  <div><small>{home?'ORGANIZATION DASHBOARD':'DONOR MANAGEMENT'}</small>
@@ -150,5 +155,5 @@ export default function Donors({api,user,logout}){
  <button aria-label="Previous" disabled={filters.page===1} onClick={()=>filter('page',filters.page-1)}><ChevronLeft/></button>
  <button aria-label="Next" disabled={!data.more} onClick={()=>filter('page',filters.page+1)}><ChevronRight/></button></footer></>}
  </section><p className="note">Use fictional records only. City names are demo labels. Screening is preliminary. A blood centre must confirm eligibility.</p></>}
- </main></div>
+ </>} </main></div>
 }

@@ -12,7 +12,17 @@ from pydantic import BaseModel, EmailStr, Field, StringConstraints, ConfigDict
 from typing import Annotated
 
 root = Path(__file__).resolve().parents[1]
-app = FastAPI()
+from contextlib import asynccontextmanager
+
+
+@asynccontextmanager
+async def lifespan(app):
+    # Import once per web worker, outside the request path and CLI migrations.
+    from backend import predictions
+    yield
+
+
+app = FastAPI(lifespan=lifespan)
 key = os.environ["JWT_SECRET"]
 if len(key) < 32:
     raise RuntimeError("Use a random JWT secret of at least 32 characters")
