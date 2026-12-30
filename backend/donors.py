@@ -67,7 +67,7 @@ class Donation(Input):
 
 
 class Prediction(Input):
-    model: Literal["LightGBM", "TabNet"]
+    model: Literal["LightGBM", "TabNet"] | None = None
 
 
 class Filters(Input):
@@ -206,6 +206,15 @@ def router(db, current):
             row = c.execute(records + " AND d.id=%s GROUP BY d.id", (org, uid)).fetchone()
         if not row:
             raise HTTPException(404, "Donor not found.")
+        if request.model is None:
+            profile = summary(row)
+            if not profile["Eligible_To_Donate"]:
+                reasons = profile["reasons"] or ["The donor record has no staff clearance. Ask the screening team for details."]
+                return {"status":"deferred" if profile["reasons"] else "review", "reasons":reasons}
+            if not row["count"]:
+                return {"status":"no_history"}
+            from backend.predictions import return_estimate
+            return {"status":"screened", **return_estimate(profile)}
         if not row["count"]:
             raise HTTPException(422, "At least one recorded donation is required.")
         from backend.predictions import predict

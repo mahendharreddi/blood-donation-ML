@@ -63,6 +63,14 @@ def test_api_probabilities(monkeypatch):
                     response = client.post(path+"/prediction",json={"model":model})
                     assert response.status_code == 200 and response.json()["model"] == model
                     actual[model].append(response.json()["return_probability"])
+                simple = client.post(path+"/prediction", json={}).json()
+                assert "model" not in simple
+                if r["Eligible_To_Donate"]:
+                    assert simple["return_probability"] == actual["LightGBM"][-1]
+                    assert bool(simple["factors"]) == (simple["return_probability"] < .5)
+                    assert all(f["effect"] < 0 for f in simple["factors"])
+                else:
+                    assert simple["status"] == "review" and "return_probability" not in simple
             for name, values in expected.items():
                 print(name, "max absolute error", np.max(abs(values-actual[name])))
                 np.testing.assert_allclose(actual[name],values,atol=1e-6,rtol=0)

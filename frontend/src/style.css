@@ -123,9 +123,6 @@ td small{font-size:10px}
 .lookup{position:relative}
 .lookup svg{position:absolute;top:13px;left:12px;color:var(--muted)}
 .workspace .lookup input{padding-left:38px}
-.modelChoice{display:flex;gap:10px}
-.modelChoice button{flex:1;justify-content:center;border:1px solid #dddde6;border-radius:10px;padding:12px}
-.modelChoice button[aria-pressed=true]{color:var(--wine);background:#fff4f6;border-color:currentColor}
 .score{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;overflow-wrap:anywhere}
 .score>svg{color:var(--wine);margin-top:auto}
 .score>div:last-child{margin-top:auto;padding-top:20px;border-top:1px solid var(--line);color:var(--muted)}

@@ -40,3 +40,20 @@ def predict(profile, model):
     if not 0 <= probability <= 1:
         raise ValueError("Invalid model output")
     return float(probability)
+
+
+def return_estimate(profile):
+    """Explain the same score displayed in Pulse, using TreeSHAP in log-odds."""
+    probability = predict(profile, "LightGBM")
+    factors = []
+    if probability < 0.5:
+        frame = pd.DataFrame([[profile[k] for k in features]], columns=features)
+        with lock:
+            effects = tree.predict(frame, pred_contrib=True, num_threads=1)[0]
+        if not np.isclose(1 / (1 + np.exp(-effects.sum())), probability):
+            raise ValueError("Explanation does not match prediction")
+        for i in np.argsort(effects[:-1])[:3]:
+            if effects[i] < 0:
+                factors.append({"feature":features[i], "value":profile[features[i]],
+                                "effect":float(effects[i])})
+    return {"return_probability":probability, "horizon_months":6, "factors":factors}
