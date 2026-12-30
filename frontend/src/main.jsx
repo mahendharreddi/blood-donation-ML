@@ -1,35 +1,10 @@
 import Donors from './Donors.jsx'
 import React,{useState} from 'react'
 import {createRoot} from 'react-dom/client'
-import {Droplet,ArrowRight,ArrowLeft,ArrowRightCircle,ArrowLeftCircle,RefreshCw} from 'lucide-react'
+import {Droplet,ArrowLeft,RefreshCw} from 'lucide-react'
 import './style.css'
 
-const quotes=['Behind every donation is someone who made time for someone else.','A donor may never meet the person who remembers their gift.','A second donation begins with a first thank you.']
-function Home({go}){
- const [q,set]=useState(0)
- return <>
- <section className="grid md:grid-cols-2 items-center gap-6 py-12 lg:py-20">
- <div><p className="uppercase text-xs tracking-[.16em] font-bold text-rose-800">Blood Donor Prediction System</p>
- <h1 className="text-6xl lg:text-8xl mt-6 mb-7">Every return<br/><i className="text-[#bb2144]">counts.</i></h1>
- <p className="text-lg max-w-md leading-8 text-stone-600">Pulse is a research project for hospitals and blood banks. Our goal is to predict which donors may return, explain each prediction and help teams find eligible donors.</p>
- <button className="btn mt-8" onClick={()=>go('Register')}>Register organization <ArrowRight size={19}/></button></div>
- <svg viewBox="0 0 540 450" aria-label="Blood bag with tubing shaped like a heart" role="img">
- <circle cx="275" cy="223" r="208" fill="#ffe3df"/>
- <g fill="none" stroke="#b31940" strokeWidth="10" strokeLinecap="round"><path d="M210 290 C185 430 329 461 414 365 C548 239 419 221 403 290 C376 219 288 286 366 344 L390 364"/></g>
- <g transform="rotate(12 230 210)">
- <rect x="202" y="293" width="23" height="51" rx="6" fill="#831536"/>
- <path d="M123 105 Q123 76 151 76 H201 Q226 33 251 76 H309 Q337 76 337 105 V279 Q337 319 297 319 H163 Q123 319 123 279Z" fill="#fffbf6" stroke="#831536" strokeWidth="5"/>
- <circle cx="226" cy="79" r="8" fill="#831536"/>
- <path d="M135 139 Q179 163 230 138 T325 138 V274 Q325 307 294 307 H166 Q135 307 135 274Z" fill="#d82849"/>
- <rect x="166" y="158" width="128" height="117" rx="12" fill="#fff8ef"/>
- <path d="M230 175 Q179 235 230 235 Q281 235 230 175" fill="#bd133d"/>
- <path d="M192 251 H268" stroke="#831536" strokeWidth="10" strokeDasharray="3 3 6 3 2 2"/>
- </g>
- <path d="M412 91v60m-30-30h60M69 256v40m-20-20h40" stroke="#e75363" strokeWidth="13" strokeLinecap="round"/>
- </svg></section>
- <section className="flex items-center gap-5 border-y border-rose-200 py-8"><span className="text-7xl font-serif text-rose-700 h-12">“</span><blockquote aria-live="polite" className="grow text-2xl md:text-3xl italic">{quotes[q]}”</blockquote>
- {[-1,1].map(n=><button key={n} aria-label={n<0?'Previous quote':'Next quote'} onClick={()=>set((q+n+3)%3)}>{n<0?<ArrowLeftCircle/>:<ArrowRightCircle/>}</button>)}</section></>
-}
+import Welcome from './Welcome.jsx'
 
 let token=''
 async function api(path,data,method=data?"POST":"GET"){
@@ -41,7 +16,7 @@ async function api(path,data,method=data?"POST":"GET"){
 function App(){
  const [page,set]=useState('Home'),[user,identify]=useState(null),[rows,list]=useState([]),[error,warn]=useState(''),[busy,lock]=useState(false)
  const reg=page==='Register'
- function go(p){set(p);warn('')}
+ function go(p){window.scrollTo(0,0);set(p);warn('')}
  async function run(fn){
   lock(true);warn('')
   try{await fn()}catch(e){
@@ -61,13 +36,14 @@ function App(){
    if(me.role==='admin')await refresh()
   })
  }
+ if(page==='Home')return <Welcome go={go}/>
  if(user?.role==='organization')return <Donors api={api} user={user} logout={()=>{token='';identify(null);list([]);go('Home')}}/>
  return <main className="max-w-7xl mx-auto px-5 sm:px-12 pb-12">
  <header className="flex items-center gap-5 py-6 border-b border-rose-100">
  <button className="flex items-center text-3xl tracking-tighter mr-auto" onClick={()=>!user&&go('Home')}><Droplet size={33} fill="#bb2144" stroke="#bb2144"/>Pulse</button>
  {user?<button onClick={()=>{token='';identify(null);list([]);go('Home')}}>Sign out</button>:<>
  <button onClick={()=>go('Login')}>Log in</button><button className="btn" onClick={()=>go('Register')}>Register</button></>}</header>
- {page==='Home'?<Home go={go}/>:user?<section className="mt-12">
+ {user?<section className="mt-12">
  <h1 className="text-5xl mb-6">{user.name||'Organization reviews'}</h1>
  {user.role==='admin'?<>
  <button disabled={busy} className="flex gap-2 mb-6" onClick={()=>run(refresh)}><RefreshCw size={18}/>Refresh applications</button>
