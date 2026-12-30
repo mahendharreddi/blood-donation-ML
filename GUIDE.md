@@ -66,3 +66,6 @@ The profile supplies Gender (0 female, 1 male, 2 other), Blood_Group (A+, A-, B+
 The API derives State as City modulo 15 per the supplied generator, Age in completed years, BMI rounded to one decimal, Total_Past_Donations, Total_Blood_Donated_cc, Months_Since_First_Donation and Months_Since_Last_Donation. Intervals use completed calendar months and remain null before the first donation. Do not score donors with missing history. The synthetic data has no city-name mapping. This dashboard does not run inference or determine medical eligibility.
 
 The city selector uses 20 illustrative Indian city names for anonymous dataset IDs. These display aliases do not establish actual geographic provenance. The first four demo codes appear as Hyderabad, Bengaluru, Chennai and Vijayawada. Keep the array order in frontend/src/Donors.jsx stable.
+
+### Preliminary screening
+For the 350 mL whole-blood demo, a staff Yes cannot override weight below 45 kg or hemoglobin below 12.5 g/dL. Existing records are checked on read. Neither a preliminary pass nor a return prediction establishes medical eligibility. See [NBTC donor selection guidelines, 2025, items 3 and 9](https://eraktkosh.mohfw.gov.in/BLDAHIMS/bloodbank/about.cnt?hmode=DOWNLOADDOCUMENTNHRM&type=20#page=7).

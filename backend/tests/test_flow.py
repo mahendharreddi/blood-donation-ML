@@ -94,6 +94,18 @@ def test_donor_isolation(monkeypatch):
         new=client.post(url,headers=b,json=profile).json()["id"]
         assert client.get(f"{url}/{new}/history",headers=a).status_code==404
         assert client.get(url,headers=b).json()["donations"]==0
+        # A legacy manual Yes must not override either minimum.
+        from psycopg.types.json import Jsonb
+        profile.update(Weight_kg=40,Hemoglobin_gdl=10,Eligible_To_Donate=1)
+        with m.db() as c:
+            c.execute("UPDATE donors SET profile=%s WHERE id=%s",(Jsonb(profile),new))
+        result=client.get(url,headers=b).json()
+        assert result["eligible"]==0 and len(result["rows"][0]["reasons"])==2
+        for weight,hb,expected in [(40,10,0),(44.9,13,0),(50,12.4,0),(45,12.5,1)]:
+            profile.update(Weight_kg=weight,Hemoglobin_gdl=hb)
+            assert client.put(f"{url}/{new}",headers=b,json=profile).status_code==200
+            result=client.get(url,headers=b).json()
+            assert result["eligible"]==result["rows"][0]["Eligible_To_Donate"]==expected
     finally:
         with m.db() as c:
             c.execute("DROP SCHEMA "+schema+" CASCADE")

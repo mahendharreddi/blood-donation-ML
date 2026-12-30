@@ -15,6 +15,10 @@ function Options({items}){
  return entries.map(([v,i])=><option key={i} value={i}>{v}</option>)
 }
 function Editor({row,save,busy}){
+ const [values,update]=useState(row)
+ const reasons=[]
+ if(+values.Weight_kg>0 && +values.Weight_kg<45)reasons.push('Weight below 45 kg')
+ if(+values.Hemoglobin_gdl>0 && +values.Hemoglobin_gdl<12.5)reasons.push('Hemoglobin below 12.5 g/dL')
  function submit(e){
   e.preventDefault()
   const data=Object.fromEntries(new FormData(e.target))
@@ -36,10 +40,13 @@ function Editor({row,save,busy}){
  <p className="sm:col-span-2 self-end text-stone-600">City names are sample labels for this demo.</p>
  <h3 className="col-span-full font-bold border-t pt-5">Measurements and lifestyle</h3>
  {metrics.map((k,i)=><label key={k}>{['Height (cm)','Weight (kg)','Hemoglobin (g/dL)','Systolic BP','Diastolic BP'][i]}
- <input required type="number" step={i<3?'0.1':1} min={i<3?'0.1':1} name={k} defaultValue={row[k]}/></label>)}
+ <input required type="number" onChange={e=>update({...values,[k]:e.target.value})} step={i<3?'0.1':1} min={i<3?'0.1':1} name={k} defaultValue={row[k]}/></label>)}
  {choice('Alcohol_Use',['None','Occasional','Frequent'])}
  <h3 className="col-span-full font-bold border-t pt-5">Health history and eligibility</h3>
- {flags.map(k=>choice(k,['No','Yes'],k==='Eligible_To_Donate'?'Recorded as eligible':undefined))}
+ {flags.slice(0,-1).map(k=>choice(k,['No','Yes']))}
+ {reasons.length?<div role="status" className="col-span-full rounded-xl bg-rose-50 p-4 text-rose-900"><strong>Deferred</strong> · {reasons.join(' · ')}<input type="hidden" name="Eligible_To_Donate" value="0"/></div>:
+ choice('Eligible_To_Donate',['No','Yes'],'Staff screening passed')}
+ <p className="col-span-full text-stone-600">350 mL whole blood · Minimum weight 45 kg and hemoglobin 12.5 g/dL. Full donor assessment is still required.</p>
  <div className="col-span-full"><button className="btn" disabled={busy}>Save donor</button></div>
  </form>
 }
@@ -52,7 +59,10 @@ export default function Donors({api,user,logout}){
   warn('')
   const timer=setTimeout(()=>{
    api('donors/search',{...filters,city:filters.city===''?null:+filters.city,group:filters.group===''?null:+filters.group})
-    .then(d=>{if(active)set(d)}).catch(e=>{if(active)warn(e.message)})
+    .then(d=>{
+     if(d.rows.some(r=>!Array.isArray(r.reasons)))throw Error('Restart Pulse with bash local.sh to enable screening checks.')
+     if(active)set(d)
+    }).catch(e=>{if(active)warn(e.message)})
   },200)
   return ()=>{active=false;clearTimeout(timer)}
  },[filters,version])
@@ -111,7 +121,7 @@ export default function Donors({api,user,logout}){
  {history.entries.map(x=><div key={x.donated_on} className="border-t border-stone-200 pt-4 flex justify-between"><time>{displayDate(x.donated_on)}</time><b>{x.volume_cc} mL</b></div>)}
  </div>:<>
  <div className="stats">
- {[[Users,'Total donors','total'],[HeartPulse,'Eligible donors','eligible'],[Droplets,'Total donations','donations']].map(([Icon,title,k])=>
+ {[[Users,'Total donors','total'],[HeartPulse,'Screened in','eligible'],[Droplets,'Total donations','donations']].map(([Icon,title,k])=>
  <div key={k} className={'stat '+k}><div className="statIcon"><Icon size={24}/></div>
  <div><p>{title}</p><strong>{data?.[k]??'–'}</strong></div>
  {k==='total'&&<svg aria-hidden="true" viewBox="0 0 150 80"><path d="M0 43H37L48 32 58 53 73 6 90 73 103 34 110 43H150" fill="none" stroke="currentColor" strokeWidth="3" strokeLinejoin="round"/></svg>}
@@ -126,12 +136,12 @@ export default function Donors({api,user,logout}){
  {!data?!error&&<p className="p-8">Loading…</p>:!data.rows.length?
  <div className="empty"><Users size={32}/><h2>{active?'No matching donors':'Your directory is empty'}</h2>
  <p>{active?'Try a different city, blood group or search term.':'Add your first donor or load eight fictional profiles to explore the dashboard.'}</p></div>:
- <><table><thead><tr>{['Donor','Blood group','City','Eligibility','Last donation','Actions'].map(k=><th key={k}>{k}</th>)}</tr></thead>
+ <><table><thead><tr>{['Donor','Blood group','City','Screening','Last donation','Actions'].map(k=><th key={k}>{k}</th>)}</tr></thead>
  <tbody>{data.rows.map(r=><tr key={r.id}>
  <td><div className="person"><span className={'avatar hue'+r.id%4}>{r.name.split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase()}</span>
  <div><b>{r.name}</b> {r.demo&&<small>Demo</small>}<div className="contact">#{r.id} · {r.phone}</div></div></div></td>
  <td><span className="blood">{blood[r.Blood_Group]}</span></td><td>{cities[r.City]}</td>
- <td><span className={r.Eligible_To_Donate?'yes':'no'}>{r.Eligible_To_Donate?<><CheckCircle2 size={14}/>Eligible</>:'Ineligible'}</span></td>
+ <td><span className={r.Eligible_To_Donate?'yes':'no'}>{r.Eligible_To_Donate?<><CheckCircle2 size={14}/>Preliminary pass</>:r.reasons.length?'Deferred':'Not cleared'}</span>{r.reasons.map(reason=><div className="reason" key={reason}>{reason}</div>)}</td>
  <td>{r.last?displayDate(r.last):'No donations'}</td>
  <td><div className="rowActions"><button disabled={busy} onClick={()=>select(r)}><Pencil size={15}/>Edit</button>
  <button disabled={busy} onClick={()=>run(()=>view(r))}><History size={16}/>History ({r.Total_Past_Donations})</button></div></td>
@@ -139,6 +149,6 @@ export default function Donors({api,user,logout}){
  <footer><span>Page {filters.page} · {data.rows.length} shown</span>
  <button aria-label="Previous" disabled={filters.page===1} onClick={()=>filter('page',filters.page-1)}><ChevronLeft/></button>
  <button aria-label="Next" disabled={!data.more} onClick={()=>filter('page',filters.page+1)}><ChevronRight/></button></footer></>}
- </section><p className="note">Use fictional records only. City names are demo labels. Eligibility is recorded by staff.</p></>}
+ </section><p className="note">Use fictional records only. City names are demo labels. Screening is preliminary. A blood centre must confirm eligibility.</p></>}
  </main></div>
 }

@@ -12,6 +12,20 @@ class Input(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True, allow_inf_nan=False)
 
 
+# NBTC 2025, whole blood (350 mL). These two checks cannot grant clearance.
+MIN_WEIGHT = 45
+MIN_HB = 12.5
+
+
+def deferrals(p):
+    reasons = []
+    if p["Weight_kg"] < MIN_WEIGHT:
+        reasons.append("Weight below 45 kg")
+    if p["Hemoglobin_gdl"] < MIN_HB:
+        reasons.append("Hemoglobin below 12.5 g/dL")
+    return reasons
+
+
 class Profile(Input):
     name: str = Field(min_length=2, max_length=100)
     phone: str = Field(min_length=5, max_length=25, pattern=r"^[+0-9 ()-]+$")
@@ -32,6 +46,12 @@ class Profile(Input):
     Alcohol_Use: Literal[0, 1, 2]
     Smoking: Flag
     Eligible_To_Donate: Flag
+
+    def stored(self):
+        data = self.model_dump(mode="json")
+        if deferrals(data):
+            data["Eligible_To_Donate"] = 0
+        return data
 
 
 class Donation(Input):
@@ -63,7 +83,9 @@ def summary(row):
     p = row["profile"]
     today = date.today()
     # History and age are derived on read so time-dependent inputs stay current.
-    return {**p, "id":row["id"], "demo":row["demo_key"] is not None,
+    reasons = deferrals(p)
+    return {**p, "reasons":reasons,
+            "Eligible_To_Donate":0 if reasons else p["Eligible_To_Donate"], "id":row["id"], "demo":row["demo_key"] is not None,
             "Age":months(date.fromisoformat(p["birth_date"]),today)//12,
             "BMI":round(p["Weight_kg"]/(p["Height_cm"]/100)**2,1),
             "State":p["City"] % 15,
@@ -100,9 +122,11 @@ def router(db, current):
     def search(f: Filters, org=Depends(organization)):
         with db() as c:
             stats = c.execute("""SELECT count(*) AS total,
-                count(*) FILTER (WHERE profile->>'Eligible_To_Donate'='1') AS eligible,
+                count(*) FILTER (WHERE profile->>'Eligible_To_Donate'='1'
+                    AND (profile->>'Weight_kg')::numeric >= %s
+                    AND (profile->>'Hemoglobin_gdl')::numeric >= %s) AS eligible,
                 (SELECT count(*) FROM donations WHERE organization_id=%s) AS donations
-                FROM donors WHERE organization_id=%s""",(org,org)).fetchone()
+                FROM donors WHERE organization_id=%s""",(MIN_WEIGHT,MIN_HB,org,org)).fetchone()
             rows = c.execute(records+"""
                 AND strpos(lower(concat_ws(' ',d.id,d.profile->>'name',d.profile->>'phone',
                     d.profile->>'email')),lower(%s))>0
@@ -120,7 +144,7 @@ def router(db, current):
     def create(p: Profile, org=Depends(organization)):
         with db() as c:
             return c.execute("INSERT INTO donors(organization_id,profile) VALUES (%s,%s) RETURNING id",
-                             (org,Jsonb(p.model_dump(mode="json")))).fetchone()
+                             (org,Jsonb(p.stored()))).fetchone()
 
     @api.post("/demo")
     def demo(org=Depends(organization)):
@@ -134,7 +158,7 @@ def router(db, current):
                     Alcohol_Use=i%2,Smoking=0,Eligible_To_Donate=int(i%3!=0))
                 row=c.execute("""INSERT INTO donors(organization_id,profile,demo_key)
                     VALUES (%s,%s,%s) ON CONFLICT DO NOTHING RETURNING id""",
-                    (org,Jsonb(p.model_dump(mode="json")),i)).fetchone()
+                    (org,Jsonb(p.stored()),i)).fetchone()
                 if row:
                     for j in range(i%3+1):
                         c.execute("INSERT INTO donations VALUES (%s,%s,%s,350)",
@@ -150,7 +174,7 @@ def router(db, current):
             if first and p.birth_date>=first:
                 raise HTTPException(422,"Birth date must precede donation history.")
             c.execute("UPDATE donors SET profile=%s WHERE organization_id=%s AND id=%s",
-                      (Jsonb(p.model_dump(mode="json")),org,uid))
+                      (Jsonb(p.stored()),org,uid))
             return {"id":uid}
 
     @api.get("/{uid}/history")
